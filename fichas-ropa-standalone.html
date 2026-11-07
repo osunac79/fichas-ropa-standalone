@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichas de Ropa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: formulario a la izquierda, panel de resultados fijo a la derecha (en móvil, apilado). */
+:root {
+  --bg: #F1F4F6;
+  --surface: #FFFFFF;
+  --surface-2: #E8EDF1;
+  --fg: #14212B;
+  --muted: #5B6B78;
+  --line: #D3DBE1;
+  --accent: #0B7A75;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #D6EFEC;
+  --tag: #F2A900;
+  --tag-fg: #2A1D00;
+  --danger: #B3261E;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E161C; --surface: #16212A; --surface-2: #1E2C37; --fg: #E8EEF2; --muted: #92A3B0;
+    --line: #2B3C49; --accent: #3CC1B9; --accent-fg: #052321; --accent-soft: #14383A;
+    --tag: #F2B73A; --tag-fg: #2A1D00; --danger: #F2877F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E161C; --surface: #16212A; --surface-2: #1E2C37; --fg: #E8EEF2; --muted: #92A3B0;
+  --line: #2B3C49; --accent: #3CC1B9; --accent-fg: #052321; --accent-soft: #14383A;
+  --tag: #F2B73A; --tag-fg: #2A1D00; --danger: #F2877F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; }
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 20px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(26px, 4vw, 38px); line-height: 1.05; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 56ch; }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 20px; align-items: start; }
+@media (max-width: 920px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.panel { position: sticky; top: 12px; min-width: 0; }
+@media (max-width: 920px) { .panel { position: static; } }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font-family: var(--font-display); font-weight: 800; font-size: 17px; padding: 0; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+legend small { font-family: var(--font-body); font-weight: 400; color: var(--muted); font-size: 13px; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .row, .row.three { grid-template-columns: minmax(0, 1fr); } }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin-bottom: 12px; }
+.row .field, .row.three .field { margin-bottom: 0; }
+.row { margin-bottom: 12px; }
+label, .lbl { font-size: 13px; font-weight: 700; color: var(--fg); }
+label .opt, .lbl .opt { font-weight: 400; color: var(--muted); }
+input[type="text"], input[type="number"], select, textarea {
+  width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 9px; padding: 9px 11px; min-height: 42px;
+}
+textarea { resize: vertical; min-height: 64px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, .chip:focus-within, .seg label:focus-within {
+  outline: 3px solid var(--accent); outline-offset: 1px;
+}
+.hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { cursor: pointer; border: 1px solid var(--line); background: var(--bg); border-radius: 9px; padding: 8px 14px; font-weight: 500; min-height: 40px; display: inline-flex; align-items: center; }
+.seg input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.garments { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.garments .g { position: relative; }
+.garments input { position: absolute; opacity: 0; pointer-events: none; }
+.garments label { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-weight: 500; font-size: 12.5px; text-align: center; }
+.garments label svg { width: 52px; height: 52px; }
+.garments input:checked + label { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.picker { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.picker input { width: 36px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 7px 13px; cursor: pointer; font-size: 13.5px; min-height: 38px; }
+.chip input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.meas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .meas { grid-template-columns: minmax(0, 1fr); } }
+.unit { position: relative; }
+.unit input { padding-right: 44px; font-family: var(--font-mono); }
+.unit span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: 13px; color: var(--muted); pointer-events: none; }
+.btn { font: inherit; font-weight: 700; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 10px; padding: 9px 15px; cursor: pointer; min-height: 42px; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.tabs { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 11px; margin-bottom: 14px; }
+.tabs button { flex: 1; font: inherit; font-weight: 700; border: 0; background: transparent; color: var(--muted); padding: 9px 8px; border-radius: 8px; cursor: pointer; min-height: 40px; }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.out-title { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.counter { font-family: var(--font-mono); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.counter .over { color: var(--danger); font-weight: 500; }
+.out textarea.big { min-height: 340px; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; }
+.out textarea.ttl { min-height: 64px; font-weight: 700; }
+.copybar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.toast { font-size: 13px; color: var(--accent); font-weight: 700; min-height: 18px; }
+.imgbox { background: var(--surface-2); border-radius: 12px; padding: 10px; display: flex; justify-content: center; }
+.imgbox svg { max-width: 100%; height: auto; max-height: 70vh; border-radius: 6px; display: block; }
+.imgctl { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.themes { display: flex; gap: 8px; flex-wrap: wrap; }
+.th { width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.th[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.tips { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+.tips li { margin-bottom: 4px; }
+.drafts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.draft { display: flex; gap: 8px; align-items: center; justify-content: space-between; border: 1px solid var(--line); border-radius: 9px; padding: 6px 6px 6px 12px; background: var(--bg); }
+.draft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 13.5px; }
+.draft .acts { display: flex; gap: 6px; flex-shrink: 0; }
+details.card summary { cursor: pointer; font-family: var(--font-display); font-weight: 800; font-size: 17px; }
+details.card[open] summary { margin-bottom: 12px; }
+@media (prefers-reduced-motion: no-preference) { .btn, .chip, .seg label { transition: background .12s, border-color .12s; } }
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Fichas de Ropa</h1>
+      <p class="sub">Rellena los datos una vez y copia el anuncio listo para Vinted o Wallapop. También genera la imagen con las medidas para subirla como foto.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-ejemplo" type="button">Cargar ejemplo</button>
+      <button class="btn" id="btn-limpiar" type="button">Nueva ficha</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <form class="form" id="form" autocomplete="off" onsubmit="return false">
+
+      <fieldset class="card">
+        <legend>1 · Prenda</legend>
+        <div class="field">
+          <span class="lbl">Para quién es</span>
+          <div class="seg" id="seg-pub" role="radiogroup" aria-label="Público">
+            <input type="radio" name="pub" id="pub-f" value="mujer" checked><label for="pub-f">Mujer</label>
+            <input type="radio" name="pub" id="pub-m" value="hombre"><label for="pub-m">Hombre</label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Tipo de prenda</span>
+          <div class="garments" id="garments" role="radiogroup" aria-label="Tipo de prenda"></div>
+        </div>
+        <div class="field"><label for="nombre-exacto">Nombre exacto de la prenda <span class="opt">(opcional)</span></label><input type="text" id="nombre-exacto" placeholder="Vaqueros, polo, blusa, jersey de punto…"></div>
+        <div class="row">
+          <div class="field"><label for="marca">Marca</label><input type="text" id="marca" placeholder="Zara, Mango, Levi's…"></div>
+          <div class="field"><label for="modelo">Modelo / colección <span class="opt">(opcional)</span></label><input type="text" id="modelo" placeholder="501, Essentials…"></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>2 · Color, talla y estado</legend>
+        <div class="field">
+          <span class="lbl">Color</span>
+          <div class="swatches" id="swatches"></div>
+          <div class="row" style="margin-top:8px;margin-bottom:0">
+            <div class="field" style="margin-bottom:0"><label for="color-nombre" class="opt" style="font-weight:700;color:var(--fg)">Nombre del color</label><input type="text" id="color-nombre" placeholder="Azul marino, Beige arena…"></div>
+            <div class="field" style="margin-bottom:0"><span class="lbl">Otro tono</span><label class="picker" for="color-hex"><input type="color" id="color-hex" value="#2F4A7A"> elegir color exacto</label></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="talla">Talla oficial</label><input type="text" id="talla" list="tallas" placeholder="M, 38, 42…"><datalist id="tallas"></datalist></div>
+          <div class="field"><label for="talla-real">Se ajusta como <span class="opt">(opcional)</span></label><input type="text" id="talla-real" placeholder="una M pequeña, una 38 justa…"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="estado">Estado</label>
+            <select id="estado">
+              <option>Nuevo con etiquetas</option>
+              <option>Nuevo sin etiquetas</option>
+              <option selected>Muy bueno</option>
+              <option>Bueno</option>
+              <option>Satisfactorio</option>
+            </select></div>
+          <div class="field"><label for="fit">Corte / fit</label><select id="fit"></select></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>3 · Detalles y composición</legend>
+        <div class="field"><label for="material">Material <span class="opt">(mira la etiqueta interior)</span></label><input type="text" id="material" placeholder="100% algodón, 80% lana 20% poliamida…"></div>
+        <div class="field"><span class="lbl">Detalles especiales</span><div class="checks" id="detalles"></div></div>
+        <div class="field"><label for="detalle-extra">Otro detalle <span class="opt">(opcional)</span></label><input type="text" id="detalle-extra" placeholder="Ej: cremallera lateral, estampado en la espalda"></div>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>4 · Medidas <small>en plano, en cm</small></legend>
+        <div class="meas" id="meas"></div>
+        <p class="hint" style="margin-top:10px">Pon la prenda sobre una superficie plana y mide de lado a lado. Las medidas exactas evitan devoluciones.</p>
+      </fieldset>
+
+      <fieldset class="card">
+        <legend>5 · Conservación y venta</legend>
+        <div class="row">
+          <div class="field"><label for="conserv">Estado de conservación</label>
+            <select id="conserv">
+              <option value="sin">Sin marcas de uso</option>
+              <option value="pocas" selected>Usada un par de veces, impecable</option>
+              <option value="marca">Con una pequeña marca</option>
+            </select></div>
+          <div class="field" id="zona-wrap" hidden><label for="zona">¿Dónde está la marca?</label><input type="text" id="zona" placeholder="puño izquierdo, bajo…"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="motivo">Motivo de venta <span class="opt">(opcional)</span></label>
+            <select id="motivo">
+              <option value="">No indicar</option>
+              <option>Me queda pequeño</option>
+              <option>Me queda grande</option>
+              <option>Cambio de armario</option>
+              <option>No lo uso</option>
+              <option>Fue un regalo y no es mi estilo</option>
+            </select></div>
+          <div class="field"><label for="precio">Precio</label><div class="unit"><input type="number" id="precio" inputmode="decimal" min="0" step="0.5" placeholder="15"><span>€</span></div></div>
+        </div>
+        <div class="field"><span class="lbl">Condiciones</span>
+          <div class="checks">
+            <label class="chip"><input type="checkbox" id="ofertas" checked> Admito ofertas razonables</label>
+            <label class="chip"><input type="checkbox" id="lote" checked> Descuento si compras 2 o más</label>
+          </div>
+        </div>
+        <div class="field"><span class="lbl">Envío</span>
+          <div class="checks">
+            <label class="chip"><input type="checkbox" id="env-rapido" checked> Envío en 24/48 h</label>
+            <label class="chip"><input type="checkbox" id="env-lavada" checked> Lavada y planchada</label>
+            <label class="chip"><input type="checkbox" id="env-embalaje" checked> Embalaje cuidado</label>
+            <label class="chip"><input type="checkbox" id="env-fotos" checked> Más fotos si las pides</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <details class="card">
+        <summary>Borradores guardados</summary>
+        <div class="row" style="margin-bottom:0">
+          <button class="btn primary" id="btn-guardar" type="button">Guardar esta ficha</button>
+          <button class="btn" id="btn-duplicar" type="button">Duplicar como nueva</button>
+        </div>
+        <div class="drafts" id="drafts"></div>
+        <p class="hint" id="drafts-hint" style="margin-top:8px">Se guardan solo en este navegador. Si cambias de móvil, no se mueven.</p>
+      </details>
+
+    </form>
+
+    <aside class="panel card out" aria-label="Resultado">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-vinted" aria-selected="true" data-tab="vinted" type="button">Vinted</button>
+        <button role="tab" id="tab-wallapop" aria-selected="false" data-tab="wallapop" type="button">Wallapop</button>
+        <button role="tab" id="tab-imagen" aria-selected="false" data-tab="imagen" type="button">Imagen</button>
+      </div>
+
+      <section id="pane-texto">
+        <div class="out-title">
+          <label for="out-titulo">Título</label>
+          <textarea class="ttl" id="out-titulo" rows="2"></textarea>
+          <div class="counter"><span id="cnt-titulo"></span><button class="btn small" id="copy-titulo" type="button">Copiar título</button></div>
+        </div>
+        <div class="out-title">
+          <label for="out-desc">Descripción</label>
+          <textarea class="big" id="out-desc"></textarea>
+          <div class="counter"><span id="cnt-desc"></span><button class="btn small primary" id="copy-desc" type="button">Copiar descripción</button></div>
+        </div>
+        <div class="copybar"><button class="btn" id="copy-todo" type="button">Copiar título + descripción</button><span class="toast" id="toast" role="status" aria-live="polite"></span></div>
+        <p class="hint" style="margin-top:10px">Puedes editar el texto aquí antes de copiar. Se rehace cuando cambias el formulario.</p>
+      </section>
+
+      <section id="pane-imagen" hidden>
+        <div class="imgbox" id="imgbox"></div>
+        <div class="imgctl">
+          <div class="field" style="margin:0"><span class="lbl">Fondo</span><div class="themes" id="themes"></div></div>
+          <div class="row" style="margin:0">
+            <div class="field" style="margin:0"><span class="lbl">Formato</span>
+              <div class="seg" role="radiogroup" aria-label="Formato">
+                <input type="radio" name="fmt" id="fmt-v" value="v" checked><label for="fmt-v">Vertical</label>
+                <input type="radio" name="fmt" id="fmt-s" value="s"><label for="fmt-s">Cuadrado</label>
+              </div></div>
+            <div class="field" style="margin:0"><span class="lbl">Etiqueta de precio</span>
+              <div class="checks"><label class="chip"><input type="checkbox" id="show-precio" checked> Mostrar precio</label></div></div>
+          </div>
+          <div class="copybar" style="margin:0">
+            <button class="btn primary" id="btn-png" type="button">Descargar PNG</button>
+            <span class="toast" id="toast-img" role="status" aria-live="polite"></span>
+          </div>
+          <p class="hint" id="img-hint">Sube esta imagen como última foto del anuncio, junto a las fotos reales.</p>
+        </div>
+      </section>
+
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:700">Consejos para vender más rápido</summary>
+        <ul class="tips" style="margin-top:8px">
+          <li>Entre 5 y 8 fotos con luz natural: delante, detrás, etiqueta, composición y cualquier defecto.</li>
+          <li>Foto de la prenda en plano y otra puesta, si puedes.</li>
+          <li>Responde rápido a los mensajes. Vinted y Wallapop premian a quien contesta.</li>
+          <li>Sube el anuncio entre semana por la tarde o el domingo por la noche.</li>
+          <li>Si no se vende en 2 semanas, baja el precio un poco o renueva las fotos.</li>
+        </ul>
+      </details>
+    </aside>
+  </div>
+</div>
+<script>
+/* ===== Datos ===== */
+var GARMENTS = {
+  camiseta: { label: 'Camiseta', nombre: 'Camiseta', pub: ['mujer','hombre'],
+    kw: ['camiseta','tshirt','tee'],
+    fits: ['Regular','Slim fit','Oversize','Holgado','Entallado','Corto (cropped)'],
+    tallas: ['XXS','XS','S','M','L','XL','XXL','3XL'],
+    meas: [['hombro','Hombro a hombro'],['pecho','Axila a axila (pecho)'],['largo','Largo total (desde el cuello)'],['manga','Largo de manga']] },
+  sudadera: { label: 'Sudadera / jersey', nombre: 'Sudadera', pub: ['mujer','hombre'],
+    kw: ['sudadera','jersey','sweater'],
+    fits: ['Regular','Oversize','Holgado','Slim fit','Corto (cropped)'],
+    tallas: ['XXS','XS','S','M','L','XL','XXL','3XL'],
+    meas: [['hombro','Hombro a hombro'],['pecho','Axila a axila (pecho)'],['largo','Largo total (desde el cuello)'],['manga','Largo de manga']] },
+  camisa: { label: 'Camisa', nombre: 'Camisa', pub: ['mujer','hombre'],
+    kw: ['camisa','shirt','blusa'],
+    fits: ['Regular','Slim fit','Oversize','Holgado','Entallado'],
+    tallas: ['XXS','XS','S','M','L','XL','XXL','3XL','36','38','40','42','44'],
+    meas: [['hombro','Hombro a hombro'],['pecho','Axila a axila (pecho)'],['largo','Largo total (desde el cuello)'],['manga','Largo de manga']] },
+  pantalon: { label: 'Pantalón / vaqueros', nombre: 'Pantalón', pub: ['mujer','hombre'],
+    kw: ['pantalon','vaqueros','jeans'],
+    fits: ['Recto','Slim','Skinny','Mom fit','Wide leg','Cargo','Bootcut','Jogger'],
+    tallas: ['32','34','36','38','40','42','44','46','48','50','W28','W30','W32','W34','S','M','L','XL'],
+    meas: [['cintura','Cintura (de lado a lado)'],['cadera','Cadera'],['tiro','Tiro'],['entrepierna','Largo de entrepierna'],['largo','Largo total'],['bajo','Ancho de bajo']] },
+  vestido: { label: 'Vestido', nombre: 'Vestido', pub: ['mujer'],
+    kw: ['vestido','dress'],
+    fits: ['Ajustado','Evasé / de vuelo','Recto','Camisero','Oversize'],
+    tallas: ['XXS','XS','S','M','L','XL','XXL','34','36','38','40','42','44','46'],
+    meas: [['pecho','Axila a axila (pecho)'],['cintura','Cintura'],['cadera','Cadera'],['largo','Largo total (desde el hombro)']] }
+};
+var GKEYS = ['camiseta','sudadera','camisa','pantalon','vestido'];
+
+var COLORS = [
+  ['Negro','#1E1E22'],['Blanco','#F4F4F0'],['Gris','#9AA0A6'],['Azul marino','#1F2F5A'],['Azul','#3A6FD8'],
+  ['Celeste','#8EC5F0'],['Vaquero','#4C6A92'],['Verde','#2F8F5B'],['Verde oliva','#6B7133'],['Rojo','#C62828'],
+  ['Burdeos','#6D1F2F'],['Rosa','#F28DB2'],['Beige','#D9C5A0'],['Marrón','#7A4B2B'],['Amarillo','#F2C94C'],
+  ['Naranja','#F2812F'],['Morado','#7B4BB7']
+];
+
+var DETALLES = ['Con etiquetas','Logo bordado','Estampado','Bolsillos','Capucha','Forro interior','Botones de repuesto','Cremallera'];
+
+var LIM = { vinted: { t: 100, d: 2000 }, wallapop: { t: 50, d: 640 } };
+
+var ESTADO_CORTO = { 'Nuevo con etiquetas':'Nuevo con etiquetas', 'Nuevo sin etiquetas':'Nuevo', 'Muy bueno':'Muy buen estado', 'Bueno':'Buen estado', 'Satisfactorio':'Usado' };
+var ESTADO_FRASE = {
+  'Nuevo con etiquetas':'Nuevo, sin estrenar y con etiquetas.',
+  'Nuevo sin etiquetas':'Nuevo, sin estrenar y sin etiquetas.',
+  'Muy bueno':'Muy buen estado, prácticamente como nuevo.',
+  'Bueno':'Buen estado, con signos normales de uso.',
+  'Satisfactorio':'Estado satisfactorio, con señales de uso visibles.'
+};
+
+var FIELD_IDS = ['marca','modelo','color-nombre','color-hex','talla','talla-real','estado','fit','material','detalle-extra','nombre-exacto','conserv','zona','motivo','precio'];
+var CHECK_IDS = ['ofertas','lote','env-rapido','env-lavada','env-embalaje','env-fotos'];
+
+/* ===== Utilidades ===== */
+function $(id) { return document.getElementById(id); }
+function val(id) { var e = $(id); return e ? String(e.value || '').trim() : ''; }
+function radio(name) { var e = document.querySelector('input[name="' + name + '"]:checked'); return e ? e.value : ''; }
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function lowerFirst(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function noAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function tag(s) { return '#' + noAccents(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+function fmtNum(n) { var x = Number(String(n).replace(',', '.')); if (isNaN(x)) return String(n); return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+function fmtPrice(p) { var x = Number(String(p).replace(',', '.')); if (isNaN(x) || x <= 0) return ''; return (Math.round(x * 100) / 100).toString().replace('.', ',') + ' €'; }
+
+function getState() {
+  var s = { pub: radio('pub') || 'mujer', tipo: radio('tipo') || 'camiseta', meas: {}, detalles: [], fmt: radio('fmt') || 'v' };
+  FIELD_IDS.forEach(function (id) { s[id] = val(id); });
+  CHECK_IDS.forEach(function (id) { s[id] = $(id) ? $(id).checked : false; });
+  var g = GARMENTS[s.tipo];
+  g.meas.forEach(function (m) { s.meas[m[0]] = val('m-' + m[0]); });
+  document.querySelectorAll('#detalles input:checked').forEach(function (c) { s.detalles.push(c.value); });
+  return s;
+}
+
+function tipoNombre(s) { return s.pub && s['nombre-exacto'] ? cap(s['nombre-exacto']) : GARMENTS[s.tipo].nombre; }
+function pubWord(s) { return s.pub === 'hombre' ? 'hombre' : 'mujer'; }
+function colorTxt(s) { return s['color-nombre'] ? s['color-nombre'] : ''; }
+
+/* ===== Título ===== */
+function buildTitle(s, plat) {
+  var lim = LIM[plat].t;
+  var tipo = tipoNombre(s);
+  var parts = [
+    { k: 'marca', p: 5, t: s.marca },
+    { k: 'tipo', p: 6, t: plat === 'vinted' ? tipo + ' de ' + pubWord(s) : tipo },
+    { k: 'color', p: 3, t: colorTxt(s) },
+    { k: 'talla', p: 4, t: s.talla ? 'Talla ' + s.talla : '' },
+    { k: 'estado', p: 2, t: ESTADO_CORTO[s.estado] || '' }
+  ].filter(function (x) { return x.t; });
+  function join() { return parts.map(function (x) { return x.t; }).join(' - '); }
+  while (join().length > lim && parts.length > 1) {
+    var low = 0;
+    for (var i = 1; i < parts.length; i++) if (parts[i].p < parts[low].p) low = i;
+    parts.splice(low, 1);
+  }
+  var out = join();
+  if (out.length > lim) out = out.slice(0, lim);
+  return out;
+}
+
+/* ===== Hashtags ===== */
+function buildHashtags(s) {
+  var g = GARMENTS[s.tipo];
+  var list = [];
+  function add(t) { if (t && t.length > 2 && list.indexOf(t) < 0) list.push(t); }
+  if (s.marca) add(tag(s.marca));
+  if (s['nombre-exacto']) add(tag(s['nombre-exacto']));
+  g.kw.forEach(function (k) { add(tag(k)); });
+  add(s.pub === 'hombre' ? '#ropahombre' : '#ropamujer');
+  if (s.talla) add('#talla' + tag(s.talla).slice(1));
+  if (s['color-nombre']) add(tag(s['color-nombre']));
+  if (s.fit && /oversize|slim|mom|skinny|wide|cargo|bootcut|jogger/i.test(s.fit)) add(tag(s.fit.split(' ')[0]));
+  if (/nuevo/i.test(s.estado)) add('#nuevo');
+  add('#segundamano'); add('#ropadesegundamano');
+  return list.slice(0, 11);
+}
+
+/* ===== Descripción ===== */
+function measLines(s, short) {
+  var g = GARMENTS[s.tipo], out = [];
+  g.meas.forEach(function (m) {
+    var v = s.meas[m[0]];
+    if (v) out.push([m[1], fmtNum(v)]);
+  });
+  return out;
+}
+
+function conservTxt(s) {
+  if (s.conserv === 'sin') return 'Sin marcas de uso.';
+  if (s.conserv === 'marca') return 'Presenta una pequeña marca' + (s.zona ? ' en ' + s.zona : '') + ', la verás en la última foto.';
+  return 'Usada un par de veces, impecable.';
+}
+
+function envioItems(s, emoji) {
+  var a = [];
+  if (s['env-rapido']) a.push([emoji ? '📦 ' : '', 'Envío rápido, en menos de 24/48 h.']);
+  if (s['env-lavada']) a.push([emoji ? '✨ ' : '', 'Prenda lavada y planchada antes del envío.']);
+  if (s['env-embalaje']) a.push([emoji ? '🎁 ' : '', 'Embalaje cuidado.']);
+  if (s['env-fotos']) a.push([emoji ? '❓ ' : '', 'Si tienes dudas o necesitas más fotos, escríbeme sin compromiso.']);
+  return a;
+}
+
+function buildVinted(s) {
+  var tipo = tipoNombre(s), L = [];
+  var intro = tipo + (s.marca ? ' ' + s.marca : '') + ' de ' + pubWord(s) + (colorTxt(s) ? ' en color ' + lowerFirst(colorTxt(s)) : '') + (s.talla ? ', talla ' + s.talla : '') + '.';
+  L.push(intro + ' ' + (ESTADO_FRASE[s.estado] || ''));
+  L.push('');
+  L.push('👕 DESCRIPCIÓN DEL ARTÍCULO');
+  if (s.marca) L.push('• Marca: ' + s.marca);
+  if (s.modelo) L.push('• Modelo/Colección: ' + s.modelo);
+  if (s.talla) L.push('• Talla: ' + s.talla + (s['talla-real'] ? ' (se ajusta como ' + lowerFirst(s['talla-real']) + ')' : ''));
+  if (colorTxt(s)) L.push('• Color: ' + colorTxt(s));
+  L.push('• Estado: ' + s.estado);
+  var det = s.detalles.slice(); if (s['detalle-extra']) det.push(s['detalle-extra']);
+  if (s.material || s.fit || det.length) {
+    L.push(''); L.push('🧵 DETALLES Y COMPOSICIÓN');
+    if (s.material) L.push('• Material: ' + s.material);
+    if (s.fit) L.push('• Corte/Fit: ' + s.fit);
+    if (det.length) L.push('• Detalles: ' + det.join(', '));
+  }
+  var ms = measLines(s);
+  if (ms.length) {
+    L.push(''); L.push('📏 MEDIDAS EXACTAS (tomadas en plano)');
+    ms.forEach(function (m) { L.push('• ' + m[0] + ': ' + m[1] + ' cm'); });
+  }
+  L.push(''); L.push('🔍 ESTADO DE CONSERVACIÓN');
+  L.push('• ' + conservTxt(s));
+  if (s.motivo) L.push('• Motivo de venta: ' + s.motivo + '.');
+  var env = envioItems(s, true);
+  if (env.length || s.ofertas || s.lote) {
+    L.push(''); L.push('📦 ENVÍO Y CONDICIONES');
+    env.forEach(function (e) { L.push('• ' + e[0] + e[1]); });
+    if (s.ofertas) L.push('• 💬 Admito ofertas razonables.');
+    if (s.lote) L.push('• 🛍️ Si te llevas 2 o más prendas, te hago descuento.');
+  }
+  L.push(''); L.push(buildHashtags(s).join(' '));
+  return L.join('\n');
+}
+
+function buildWallapop(s) {
+  var tipo = tipoNombre(s);
+  var blocks = []; /* {p: prioridad (mayor = se conserva), t: texto} */
+  var intro = tipo + (s.marca ? ' ' + s.marca : '') + ' de ' + pubWord(s) + (s.talla ? ', talla ' + s.talla + (s['talla-real'] ? ' (' + lowerFirst(s['talla-real']) + ')' : '') : '') + (colorTxt(s) ? '. Color ' + lowerFirst(colorTxt(s)) : '') + '. ' + (ESTADO_FRASE[s.estado] || '');
+  blocks.push({ p: 10, t: intro });
+  var det = s.detalles.slice(); if (s['detalle-extra']) det.push(s['detalle-extra']);
+  var d = [];
+  if (s.material) d.push('Material: ' + s.material);
+  if (s.fit) d.push('Corte: ' + s.fit);
+  if (det.length) d.push('Detalles: ' + det.join(', '));
+  if (d.length) blocks.push({ p: 6, t: d.join('\n') });
+  var ms = measLines(s);
+  if (ms.length) blocks.push({ p: 9, t: 'Medidas en plano:\n' + ms.map(function (m) { return m[0].replace(/ \(.*\)$/, '') + ': ' + m[1] + ' cm'; }).join('\n') });
+  blocks.push({ p: 7, t: conservTxt(s) + (s.motivo ? ' ' + s.motivo + '.' : '') });
+  var env = envioItems(s, false).filter(function (e) { return !/dudas/.test(e[1]); }).map(function (e) { return e[1]; });
+  var c = [];
+  if (env.length) c.push(env.join(' '));
+  if (s.ofertas) c.push('Admito ofertas razonables.');
+  if (s.lote) c.push('Descuento si te llevas 2 o más.');
+  if (c.length) blocks.push({ p: 5, t: c.join('\n') });
+  var kw = GARMENTS[s.tipo].kw.slice(0, 2).concat([pubWord(s)]);
+  if (s.marca) kw.unshift(s.marca);
+  blocks.push({ p: 1, t: kw.join(' · ') });
+  function join() { return blocks.map(function (b) { return b.t; }).join('\n\n'); }
+  while (join().length > LIM.wallapop.d && blocks.length > 1) {
+    var low = 0;
+    for (var i = 1; i < blocks.length; i++) if (blocks[i].p < blocks[low].p) low = i;
+    blocks.splice(low, 1);
+  }
+  return join();
+}
+/* ===== Geometría de las prendas (coordenadas locales 0..600 x 0..640) ===== */
+var GEO = {
+  camiseta: {
+    sx: 0.93,
+    body: 'M230 40 Q300 100 370 40 L490 85 L585 205 L515 255 L452 215 L452 600 L148 600 L148 215 L85 255 L15 205 L110 85 Z',
+    det: ['M230 42 Q300 104 370 42', 'M150 578 L450 578', 'M456 218 L520 252', 'M144 218 L80 252'],
+    dims: [
+      ['hombro', [110, 4], [490, 4], { ext: [[110, 85], [490, 85]] }],
+      ['pecho', [150, 232], [450, 232], {}],
+      ['largo', [210, 48], [210, 600], {}],
+      ['manga', [504, 73], [599, 193], {}]
+    ]
+  },
+  sudadera: {
+    sx: 0.93,
+    body: 'M225 40 Q300 105 375 40 L480 82 L600 520 L530 545 L455 250 L455 590 L145 590 L145 250 L70 545 L0 520 L120 82 Z',
+    det: ['M225 42 Q300 108 375 42', 'M145 560 L455 560', 'M597 492 L526 518', 'M3 492 L74 518'],
+    dims: [
+      ['hombro', [120, 4], [480, 4], { ext: [[120, 82], [480, 82]] }],
+      ['pecho', [145, 262], [455, 262], {}],
+      ['largo', [215, 50], [215, 590], {}],
+      ['manga', [494, 78], [614, 516], {}]
+    ]
+  },
+  camisa: {
+    sx: 0.93,
+    body: 'M240 38 L300 70 L360 38 L485 85 L590 480 L535 500 L455 235 L455 600 L145 600 L145 235 L65 500 L10 480 L115 85 Z',
+    det: ['M240 38 L300 76 L262 120 L226 62 Z', 'M360 38 L300 76 L338 120 L374 62 Z', 'M300 76 L300 600', 'M584 450 L531 468', 'M16 450 L69 468'],
+    dots: [[300, 170], [300, 260], [300, 350], [300, 440], [300, 530]],
+    dims: [
+      ['hombro', [115, 4], [485, 4], { ext: [[115, 85], [485, 85]] }],
+      ['pecho', [145, 250], [455, 250], {}],
+      ['largo', [205, 62], [205, 600], {}],
+      ['manga', [499, 81], [604, 476], {}]
+    ]
+  },
+  pantalon: {
+    sx: 0.95,
+    body: 'M150 20 L450 20 L462 130 L432 640 L322 640 L300 255 L278 640 L168 640 L138 130 Z',
+    det: ['M146 62 L454 62', 'M142 80 Q190 140 232 66', 'M458 80 Q410 140 368 66', 'M167 618 L279 618', 'M321 618 L433 618'],
+    dims: [
+      ['cintura', [152, 40], [448, 40], {}],
+      ['cadera', [138, 130], [462, 130], {}],
+      ['tiro', [300, 20], [300, 255], { p: [0, 46] }],
+      ['entrepierna', [300, 255], [278, 640], {}],
+      ['largo', [114, 20], [132, 640], {}],
+      ['bajo', [168, 670], [278, 670], { ext: [[168, 640], [278, 640]] }]
+    ]
+  },
+  vestido: {
+    sx: 1,
+    body: 'M215 12 L250 12 Q300 170 350 12 L385 12 L400 120 Q380 200 392 250 Q400 330 500 640 L100 640 Q200 330 208 250 Q220 200 200 120 Z',
+    det: ['M209 252 Q300 268 391 252', 'M104 620 L496 620'],
+    dims: [
+      ['pecho', [203, 125], [397, 125], {}],
+      ['cintura', [208, 250], [392, 250], {}],
+      ['cadera', [187, 351], [413, 351], {}],
+      ['largo', [60, 12], [60, 640], { ext: [[215, 12], [100, 640]] }]
+    ]
+  }
+};
+var SHORT = { hombro: 'Hombro', pecho: 'Pecho', largo: 'Largo', manga: 'Manga', cintura: 'Cintura', cadera: 'Cadera', tiro: 'Tiro', entrepierna: 'Entrepierna', bajo: 'Bajo' };
+
+var THEMES = [
+  { id: 'auto', name: 'Automático', a: '#CFF1E6', b: '#8FD8C0', dark: false },
+  { id: 'menta', name: 'Menta', a: '#D4F4E8', b: '#7ED3B4', dark: false },
+  { id: 'coral', name: 'Coral', a: '#FFE0D4', b: '#FF9E85', dark: false },
+  { id: 'cielo', name: 'Cielo', a: '#DCEBFF', b: '#86B6FF', dark: false },
+  { id: 'lila', name: 'Lila', a: '#EADFFF', b: '#B397FF', dark: false },
+  { id: 'limon', name: 'Limón', a: '#FFF6B8', b: '#F2D14A', dark: false },
+  { id: 'noche', name: 'Noche', a: '#1D2848', b: '#4A3A86', dark: true }
+];
+
+/* ===== Color ===== */
+function hexRgb(h) { h = String(h || '#888888').replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgbHex(r) { return '#' + r.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+function mixHex(h, target, t) { var a = hexRgb(h), b = hexRgb(target); return rgbHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+function lumOf(h) { var c = hexRgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function hueSat(h) {
+  var c = hexRgb(h).map(function (v) { return v / 255; }), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]), d = mx - mn, hue = 0;
+  if (d) { if (mx === c[0]) hue = ((c[1] - c[2]) / d) % 6; else if (mx === c[1]) hue = (c[2] - c[0]) / d + 2; else hue = (c[0] - c[1]) / d + 4; hue *= 60; if (hue < 0) hue += 360; }
+  var l = (mx + mn) / 2, sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [hue, sat];
+}
+function hsl(h, s, l) { return 'hsl(' + Math.round(h) + ',' + s + '%,' + l + '%)'; }
+
+function resolveTheme(id, hex) {
+  var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+  if (t.id !== 'auto') return t;
+  var hs = hueSat(hex), hue = hs[1] < 0.18 ? 172 : (hs[0] + 160) % 360;
+  return { id: 'auto', name: 'Automático', a: hsl(hue, 80, 91), b: hsl(hue, 68, 72), dark: false };
+}
+
+/* ===== Dibujo ===== */
+function fitFont(text, maxW, base, min, factor) { var f = maxW / (Math.max(text.length, 1) * factor); return Math.max(min, Math.min(base, f)); }
+
+function pillSvg(cx, cy, text, fs) {
+  var w = text.length * fs * 0.6 + 26, h = fs + 18;
+  return '<g><rect x="' + (cx - w / 2).toFixed(1) + '" y="' + (cy - h / 2).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="' + (h / 2).toFixed(1) + '" fill="#FFFFFF" stroke="#12202B" stroke-width="2.5"/>' +
+    '<text x="' + cx.toFixed(1) + '" y="' + (cy + fs * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="#12202B">' + esc(text) + '</text></g>';
+}
+
+function dimSvg(a, b, ext, tk) {
+  var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / len * tk, ny = dx / len * tk;
+  var out = '';
+  if (ext) {
+    out += '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' L' + ext[0][0].toFixed(1) + ' ' + ext[0][1].toFixed(1) + ' M' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) + ' L' + ext[1][0].toFixed(1) + ' ' + ext[1][1].toFixed(1) + '" stroke="#12202B" stroke-width="2" stroke-dasharray="6 6" fill="none" opacity=".7"/>';
+  }
+  var d = 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) +
+    ' M' + (a[0] - nx).toFixed(1) + ' ' + (a[1] - ny).toFixed(1) + ' L' + (a[0] + nx).toFixed(1) + ' ' + (a[1] + ny).toFixed(1) +
+    ' M' + (b[0] - nx).toFixed(1) + ' ' + (b[1] - ny).toFixed(1) + ' L' + (b[0] + nx).toFixed(1) + ' ' + (b[1] + ny).toFixed(1);
+  return out + '<path d="' + d + '" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" fill="none"/><path d="' + d + '" stroke="#12202B" stroke-width="3" stroke-linecap="round" fill="none"/>';
+}
+
+function drawSVG(s, o) {
+  var W = 1080, sq = o.fmt === 's', H = sq ? 1080 : 1350;
+  var hex = s['color-hex'] || '#2F4A7A';
+  var th = resolveTheme(o.theme, hex);
+  var tc = th.dark ? '#F4F6FF' : '#12202B';
+  var g = GEO[s.tipo] || GEO.camiseta;
+  var sx = s.pub === 'hombre' ? 1 : g.sx;
+  var stroke = mixHex(hex, '#000000', 0.4);
+  var detc = lumOf(hex) > 0.5 ? mixHex(hex, '#000000', 0.28) : mixHex(hex, '#FFFFFF', 0.35);
+
+  var area = sq ? { x: 60, y: 215, w: 960, h: 715 } : { x: 60, y: 255, w: 960, h: 905 };
+  var bx = -70, by = -30, bw = 740, bh = 740;
+  var k = Math.min(area.w / bw, area.h / bh);
+  var ox = area.x + (area.w - bw * k) / 2 - bx * k, oy = area.y + (area.h - bh * k) / 2 - by * k;
+  function T(p) { return [ox + (300 + (p[0] - 300) * sx) * k, oy + p[1] * k]; }
+
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="\'Helvetica Neue\', Helvetica, Arial, sans-serif">';
+  svg += '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + th.a + '"/><stop offset="1" stop-color="' + th.b + '"/></linearGradient>' +
+    '<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".24"/><stop offset=".55" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".16"/></linearGradient>' +
+    '<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity=".28"/></filter></defs>';
+  svg += '<rect width="' + W + '" height="' + H + '" fill="url(#bg)"/>';
+  var dc = th.dark ? '#FFFFFF' : '#FFFFFF', da = th.dark ? '.07' : '.30';
+  svg += '<circle cx="' + (W * 0.9) + '" cy="' + (H * 0.34) + '" r="250" fill="' + dc + '" opacity="' + da + '"/><circle cx="' + (W * 0.06) + '" cy="' + (H * 0.74) + '" r="190" fill="' + dc + '" opacity="' + da + '"/><circle cx="' + (W * 0.55) + '" cy="' + (H * 1.02) + '" r="150" fill="' + dc + '" opacity="' + da + '"/>';
+
+  /* Cabecera */
+  var tipo = tipoNombre(s), precio = o.showPrice ? fmtPrice(s.precio) : '';
+  var brand = (s.marca || tipo).toUpperCase();
+  var maxW = precio ? 740 : 950;
+  var bf = fitFont(brand, maxW, sq ? 80 : 92, 40, 0.62);
+  var by1 = sq ? 120 : 150;
+  svg += '<text x="64" y="' + by1 + '" font-size="' + bf.toFixed(0) + '" font-weight="800" fill="' + tc + '" letter-spacing="-1">' + esc(brand) + '</text>';
+  var sub = (s.marca ? tipo + ' · ' : '') + cap(pubWord(s)) + (s.modelo ? ' · ' + s.modelo : '');
+  svg += '<text x="66" y="' + (by1 + (sq ? 50 : 58)) + '" font-size="' + (sq ? 34 : 38) + '" font-weight="500" fill="' + tc + '" opacity=".85">' + esc(sub.length > 44 ? sub.slice(0, 43) + '…' : sub) + '</text>';
+  if (precio) {
+    var pf = precio.length <= 5 ? 50 : precio.length <= 7 ? 42 : 34;
+    svg += '<g transform="translate(' + (W - 150) + ',' + (sq ? 100 : 120) + ') rotate(7)"><path d="M-112 0 L-76 -50 L100 -50 Q120 -50 120 -30 L120 30 Q120 50 100 50 L-76 50 Z" fill="#F2A900" stroke="#12202B" stroke-width="3"/><circle cx="-72" cy="0" r="9" fill="' + th.a + '" stroke="#12202B" stroke-width="3"/><text x="22" y="' + (pf * 0.34).toFixed(0) + '" text-anchor="middle" font-size="' + pf + '" font-weight="800" fill="#2A1D00">' + esc(precio) + '</text></g>';
+  }
+
+  /* Prenda */
+  svg += '<g transform="translate(' + ox.toFixed(2) + ',' + oy.toFixed(2) + ') scale(' + k.toFixed(4) + ')"><g transform="translate(300,0) scale(' + sx + ',1) translate(-300,0)">';
+  svg += '<path d="' + g.body + '" fill="' + hex + '" stroke="' + stroke + '" stroke-width="6" stroke-linejoin="round" filter="url(#sh)"/>';
+  svg += '<path d="' + g.body + '" fill="url(#gl)"/>';
+  g.det.forEach(function (d) { svg += '<path d="' + d + '" fill="none" stroke="' + detc + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="' + (/^M\d+ (5|6)\d\d L/.test(d) ? '10 9' : '0') + '"/>'; });
+  (g.dots || []).forEach(function (p) { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="' + detc + '"/>'; });
+  svg += '</g></g>';
+
+  /* Medidas */
+  var pills = '';
+  g.dims.forEach(function (d) {
+    var v = s.meas[d[0]];
+    if (!v) return;
+    var a = T(d[1]), b = T(d[2]), opt = d[3] || {}, ext = opt.ext ? [T(opt.ext[0]), T(opt.ext[1])] : null;
+    svg += dimSvg(a, b, ext, 11);
+    var mx = (a[0] + b[0]) / 2 + ((opt.p || [0, 0])[0]) * k, my = (a[1] + b[1]) / 2 + ((opt.p || [0, 0])[1]) * k;
+    pills += pillSvg(mx, my, SHORT[d[0]] + ' ' + fmtNum(v) + ' cm', 30);
+  });
+  svg += pills;
+
+  /* Pie */
+  var chips = [];
+  if (s.talla) chips.push('Talla ' + s.talla);
+  if (ESTADO_CORTO[s.estado]) chips.push(ESTADO_CORTO[s.estado]);
+  if (colorTxt(s)) chips.push(colorTxt(s));
+  var fs = 30, gap = 14, widths = chips.map(function (c) { return c.length * fs * 0.58 + 40; });
+  while (widths.length > 1 && widths.reduce(function (a, b) { return a + b; }, 0) + gap * (widths.length - 1) > 960) { widths.pop(); chips.pop(); }
+  var total = widths.reduce(function (a, b) { return a + b; }, 0) + gap * Math.max(0, widths.length - 1), cx = (W - total) / 2, cy = H - (sq ? 62 : 72);
+  chips.forEach(function (c, i) {
+    svg += '<rect x="' + cx.toFixed(1) + '" y="' + (cy - 31) + '" width="' + widths[i].toFixed(1) + '" height="62" rx="31" fill="' + (th.dark ? '#FFFFFF' : '#12202B') + '"/><text x="' + (cx + widths[i] / 2).toFixed(1) + '" y="' + (cy + 10) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="' + (th.dark ? '#12202B' : '#FFFFFF') + '">' + esc(c) + '</text>';
+    cx += widths[i] + gap;
+  });
+  if (Object.keys(s.meas).some(function (m) { return s.meas[m]; })) {
+    svg += '<text x="' + (W / 2) + '" y="' + (cy - 52) + '" text-anchor="middle" font-size="24" font-weight="500" fill="' + tc + '" opacity=".75">Medidas en plano, en centímetros</text>';
+  }
+  return svg + '</svg>';
+}
+
+function garmentIcon(key) {
+  var g = GEO[key];
+  return '<svg viewBox="-12 -12 624 664" aria-hidden="true"><path d="' + g.body + '" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="28" stroke-linejoin="round"/></svg>';
+}
+/* ===== Interfaz ===== */
+var app = { tab: 'vinted', theme: 'auto', measCache: {}, dl: null, standalone: !(window.claude && window.claude.use) };
+var LS_DRAFTS = 'fichas-ropa-borradores', LS_CURRENT = 'fichas-ropa-actual';
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+function toast(id, msg) {
+  var el = $(id); if (!el) return;
+  el.textContent = msg;
+  clearTimeout(el._t);
+  el._t = setTimeout(function () { el.textContent = ''; }, 3200);
+}
+
+/* --- Construcción de controles --- */
+function buildGarments() {
+  var pub = radio('pub') || 'mujer', cur = radio('tipo') || 'camiseta', html = '';
+  GKEYS.forEach(function (k) {
+    var g = GARMENTS[k];
+    if (g.pub.indexOf(pub) < 0) return;
+    html += '<div class="g"><input type="radio" name="tipo" id="tipo-' + k + '" value="' + k + '"' + (k === cur ? ' checked' : '') + '><label for="tipo-' + k + '">' + garmentIcon(k) + '<span>' + esc(g.label) + '</span></label></div>';
+  });
+  $('garments').innerHTML = html;
+  if (!radio('tipo')) { var first = document.querySelector('input[name="tipo"]'); if (first) first.checked = true; }
+}
+
+function buildSwatches() {
+  $('swatches').innerHTML = COLORS.map(function (c) {
+    return '<button type="button" class="sw" data-hex="' + c[1] + '" data-name="' + esc(c[0]) + '" title="' + esc(c[0]) + '" aria-label="' + esc(c[0]) + '" aria-pressed="false" style="background:' + c[1] + '"></button>';
+  }).join('');
+}
+function markSwatches() {
+  var hex = val('color-hex').toLowerCase();
+  document.querySelectorAll('.sw').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-hex').toLowerCase() === hex ? 'true' : 'false'); });
+}
+
+function buildDetalles() {
+  $('detalles').innerHTML = DETALLES.map(function (d, i) {
+    return '<label class="chip"><input type="checkbox" value="' + esc(d) + '" id="det-' + i + '"> ' + esc(d) + '</label>';
+  }).join('');
+}
+
+function buildThemes() {
+  $('themes').innerHTML = THEMES.map(function (t) {
+    var bg = t.id === 'auto' ? 'conic-gradient(#8FD8C0, #FF9E85, #86B6FF, #B397FF, #F2D14A, #8FD8C0)' : 'linear-gradient(135deg,' + t.a + ',' + t.b + ')';
+    return '<button type="button" class="th" data-th="' + t.id + '" title="' + t.name + '" aria-label="Fondo ' + t.name + '" aria-pressed="' + (t.id === app.theme) + '" style="background:' + bg + '"></button>';
+  }).join('');
+}
+
+function buildForTipo() {
+  var tipo = radio('tipo') || 'camiseta', g = GARMENTS[tipo];
+  /* medidas: conserva lo escrito */
+  document.querySelectorAll('#meas input').forEach(function (i) { app.measCache[i.id.slice(2)] = i.value; });
+  $('meas').innerHTML = g.meas.map(function (m) {
+    return '<div class="field" style="margin:0"><label for="m-' + m[0] + '">' + esc(m[1]) + '</label><div class="unit"><input type="number" inputmode="decimal" min="0" step="0.5" id="m-' + m[0] + '" value="' + esc(app.measCache[m[0]] || '') + '" placeholder="0"><span>cm</span></div></div>';
+  }).join('');
+  /* corte */
+  var curFit = val('fit'), fits = g.fits.filter(function (f) { return !(f === 'Mom fit' && radio('pub') === 'hombre'); });
+  $('fit').innerHTML = '<option value="">Sin indicar</option>' + fits.map(function (f) { return '<option' + (f === curFit ? ' selected' : '') + '>' + esc(f) + '</option>'; }).join('');
+  /* tallas */
+  $('tallas').innerHTML = g.tallas.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+}
+
+/* --- Estado --- */
+function applyState(st) {
+  if (!st) return;
+  var pf = document.querySelector('input[name="pub"][value="' + (st.pub || 'mujer') + '"]'); if (pf) pf.checked = true;
+  buildGarments();
+  var tp = document.querySelector('input[name="tipo"][value="' + (st.tipo || 'camiseta') + '"]'); if (tp) tp.checked = true;
+  app.measCache = {}; Object.keys(st.meas || {}).forEach(function (k) { app.measCache[k] = st.meas[k]; });
+  buildForTipo();
+  FIELD_IDS.forEach(function (id) { if ($(id) && st[id] != null) $(id).value = st[id]; });
+  CHECK_IDS.forEach(function (id) { if ($(id) && st[id] != null) $(id).checked = !!st[id]; });
+  document.querySelectorAll('#detalles input').forEach(function (c) { c.checked = (st.detalles || []).indexOf(c.value) >= 0; });
+  if (st.theme) { app.theme = st.theme; buildThemes(); }
+  var fm = document.querySelector('input[name="fmt"][value="' + (st.fmt || 'v') + '"]'); if (fm) fm.checked = true;
+  if ($('show-precio') && st.showPrecio != null) $('show-precio').checked = !!st.showPrecio;
+  syncVisibility(); markSwatches();
+}
+function fullState() {
+  var s = getState(); s.theme = app.theme; s.showPrecio = $('show-precio').checked; return s;
+}
+function syncVisibility() { $('zona-wrap').hidden = $('conserv').value !== 'marca'; }
+
+var EJEMPLO = {
+  pub: 'mujer', tipo: 'camiseta', fmt: 'v', theme: 'auto', showPrecio: true,
+  marca: 'Zara', modelo: 'Basic oversize', 'nombre-exacto': '', 'color-nombre': 'Azul marino', 'color-hex': '#1F2F5A',
+  talla: 'M', 'talla-real': 'una S amplia', estado: 'Muy bueno', fit: 'Oversize', material: '100% algodón',
+  'detalle-extra': '', detalles: ['Logo bordado'], conserv: 'pocas', zona: '', motivo: 'Cambio de armario', precio: '12',
+  ofertas: true, lote: true, 'env-rapido': true, 'env-lavada': true, 'env-embalaje': true, 'env-fotos': true,
+  meas: { hombro: '45', pecho: '52', largo: '66', manga: '22' }
+};
+var VACIO = {
+  pub: 'mujer', tipo: 'camiseta', fmt: 'v', theme: 'auto', showPrecio: true, marca: '', modelo: '', 'nombre-exacto': '', 'color-nombre': '', 'color-hex': '#2F4A7A',
+  talla: '', 'talla-real': '', estado: 'Muy bueno', fit: '', material: '', 'detalle-extra': '', detalles: [], conserv: 'pocas', zona: '', motivo: '', precio: '',
+  ofertas: true, lote: true, 'env-rapido': true, 'env-lavada': true, 'env-embalaje': true, 'env-fotos': true, meas: {}
+};
+
+/* --- Salida --- */
+function setCounter(id, len, lim, label) {
+  var el = $(id); el.innerHTML = len > lim ? '<span class="over">' + label + ' ' + len + '/' + lim + ' · demasiado largo</span>' : label + ' ' + len + '/' + lim + ' (orientativo)';
+}
+
+function renderOutputs() {
+  var s = getState(), plat = app.tab === 'wallapop' ? 'wallapop' : 'vinted';
+  if (app.tab !== 'imagen') {
+    $('out-titulo').value = buildTitle(s, plat);
+    $('out-desc').value = plat === 'vinted' ? buildVinted(s) : buildWallapop(s);
+    countOut();
+  }
+  renderImage();
+}
+function countOut() {
+  var plat = app.tab === 'wallapop' ? 'wallapop' : 'vinted';
+  setCounter('cnt-titulo', $('out-titulo').value.length, LIM[plat].t, 'Título');
+  setCounter('cnt-desc', $('out-desc').value.length, LIM[plat].d, 'Descripción');
+}
+function imgOpts() { return { theme: app.theme, fmt: radio('fmt') || 'v', showPrecio: $('show-precio').checked }; }
+function renderImage() {
+  if (app.tab !== 'imagen') return;
+  $('imgbox').innerHTML = drawSVG(getState(), imgOpts());
+}
+
+function onChange() {
+  syncVisibility(); markSwatches(); renderOutputs();
+  lsSet(LS_CURRENT, fullState());
+  var n = $('ex-note'); if (n) n.hidden = true;
+}
+
+/* --- Pestañas --- */
+function setTab(t) {
+  app.tab = t;
+  ['vinted', 'wallapop', 'imagen'].forEach(function (k) { $('tab-' + k).setAttribute('aria-selected', k === t ? 'true' : 'false'); });
+  $('pane-texto').hidden = t === 'imagen';
+  $('pane-imagen').hidden = t !== 'imagen';
+  renderOutputs();
+}
+
+/* --- Copiar --- */
+function copyText(text, toastId) {
+  function fallback() {
+    var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    toast(toastId, ok ? 'Copiado ✓' : 'No se pudo copiar. Selecciona el texto y cópialo a mano.');
+  }
+  try { navigator.clipboard.writeText(text).then(function () { toast(toastId, 'Copiado ✓'); }, fallback); } catch (e) { fallback(); }
+}
+
+/* --- PNG --- */
+function svgToPngBlob(svgStr, w, h) {
+  return new Promise(function (resolve, reject) {
+    var url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(function (b) { b ? resolve(b) : reject(new Error('png')); }, 'image/png');
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('svg')); };
+    img.src = url;
+  });
+}
+function fileName(s) {
+  var base = [s.marca, tipoNombre(s), s.talla].filter(Boolean).join('-');
+  return (noAccents(base).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ficha') + '-medidas.png';
+}
+function showLongPress(blob) {
+  var r = new FileReader();
+  r.onload = function () {
+    $('imgbox').innerHTML = '<img alt="Imagen de la prenda con medidas" src="' + r.result + '" style="max-width:100%;max-height:70vh;border-radius:6px;display:block">';
+    $('img-hint').textContent = 'Aquí no se puede descargar directamente. Mantén pulsada la imagen (o clic derecho) y elige guardar.';
+  };
+  r.readAsDataURL(blob);
+}
+function savePng() {
+  var s = getState(), o = imgOpts(), H = o.fmt === 's' ? 1080 : 1350;
+  svgToPngBlob(drawSVG(s, o), 1080, H).then(function (blob) {
+    if (app.dl) {
+      app.dl.save({ filename: fileName(s), data: blob }).then(function () { toast('toast-img', 'Imagen guardada ✓'); }, function (e) {
+        if (e && e.code === 'declined') { toast('toast-img', 'Descarga cancelada'); }
+        else { showLongPress(blob); }
+      });
+    } else if (app.standalone) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(s);
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      toast('toast-img', 'Descargando…');
+    } else { showLongPress(blob); }
+  }, function () { toast('toast-img', 'No se pudo crear la imagen.'); });
+}
+
+/* --- Borradores --- */
+function draftName(s) { return [s.marca, tipoNombre(s), s.talla ? 'T.' + s.talla : ''].filter(Boolean).join(' · ') || 'Ficha sin nombre'; }
+function renderDrafts() {
+  var list = lsGet(LS_DRAFTS) || [];
+  $('drafts').innerHTML = list.length ? list.map(function (d) {
+    return '<div class="draft"><span>' + esc(d.name) + '</span><div class="acts"><button class="btn small" type="button" data-load="' + d.id + '">Abrir</button><button class="btn small" type="button" data-del="' + d.id + '" aria-label="Borrar ' + esc(d.name) + '">Borrar</button></div></div>';
+  }).join('') : '';
+  $('drafts-hint').textContent = list.length ? 'Se guardan solo en este navegador. Si cambias de móvil, no se mueven.' : 'Todavía no hay borradores. Se guardan solo en este navegador.';
+}
+function saveDraft(asNew) {
+  var st = fullState(), list = lsGet(LS_DRAFTS) || [];
+  list.unshift({ id: 'd' + Date.now(), name: draftName(st) + (asNew ? ' (copia)' : ''), state: st });
+  lsSet(LS_DRAFTS, list.slice(0, 30)); renderDrafts();
+}
+
+/* --- Arranque --- */
+function init() {
+  buildSwatches(); buildDetalles(); buildThemes(); buildGarments(); buildForTipo(); renderDrafts();
+
+  $('form').addEventListener('input', function (e) {
+    if (e.target.closest && e.target.closest('#meas')) app.measCache[e.target.id.slice(2)] = e.target.value;
+    onChange();
+  });
+  $('form').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'pub') {
+      var tipoAct = radio('tipo');
+      if (GARMENTS[tipoAct] && GARMENTS[tipoAct].pub.indexOf(t.value) < 0) { var f = document.querySelector('input[name="tipo"]'); }
+      buildGarments();
+      if (!document.querySelector('input[name="tipo"]:checked')) { var p = document.querySelector('input[name="tipo"]'); if (p) p.checked = true; }
+      buildForTipo();
+    }
+    if (t.name === 'tipo') buildForTipo();
+    onChange();
+  });
+  $('swatches').addEventListener('click', function (e) {
+    var b = e.target.closest('.sw'); if (!b) return;
+    $('color-hex').value = b.getAttribute('data-hex'); $('color-nombre').value = b.getAttribute('data-name'); onChange();
+  });
+  $('color-hex').addEventListener('input', function () {
+    var n = val('color-nombre').toLowerCase();
+    if (COLORS.some(function (c) { return c[0].toLowerCase() === n; })) $('color-nombre').value = '';
+  });
+  $('themes').addEventListener('click', function (e) {
+    var b = e.target.closest('.th'); if (!b) return;
+    app.theme = b.getAttribute('data-th'); buildThemes(); renderImage(); lsSet(LS_CURRENT, fullState());
+  });
+  document.querySelectorAll('input[name="fmt"], #show-precio').forEach(function (el) { el.addEventListener('change', function () { renderImage(); lsSet(LS_CURRENT, fullState()); }); });
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
+  $('out-titulo').addEventListener('input', countOut);
+  $('out-desc').addEventListener('input', countOut);
+  $('copy-titulo').addEventListener('click', function () { copyText($('out-titulo').value, 'toast'); });
+  $('copy-desc').addEventListener('click', function () { copyText($('out-desc').value, 'toast'); });
+  $('copy-todo').addEventListener('click', function () { copyText($('out-titulo').value + '\n\n' + $('out-desc').value, 'toast'); });
+  $('btn-png').addEventListener('click', savePng);
+  $('btn-ejemplo').addEventListener('click', function () { applyState(EJEMPLO); onChange(); var n = $('ex-note'); if (n) n.hidden = false; });
+  $('btn-limpiar').addEventListener('click', function () { applyState(VACIO); onChange(); window.scrollTo(0, 0); });
+  $('btn-guardar').addEventListener('click', function () { saveDraft(false); });
+  $('btn-duplicar').addEventListener('click', function () { saveDraft(true); });
+  $('drafts').addEventListener('click', function (e) {
+    var l = e.target.closest('[data-load]'), d = e.target.closest('[data-del]'), list = lsGet(LS_DRAFTS) || [];
+    if (l) { var f = list.filter(function (x) { return x.id === l.getAttribute('data-load'); })[0]; if (f) { applyState(f.state); onChange(); } }
+    if (d) { lsSet(LS_DRAFTS, list.filter(function (x) { return x.id !== d.getAttribute('data-del'); })); renderDrafts(); }
+  });
+
+  var saved = lsGet(LS_CURRENT);
+  var note = document.createElement('p'); note.className = 'hint'; note.id = 'ex-note'; note.style.marginTop = '8px';
+  note.textContent = 'Es una ficha de ejemplo. Pulsa «Nueva ficha» para empezar la tuya.';
+  document.querySelector('header.top .sub').insertAdjacentElement('afterend', note);
+  if (saved) { applyState(saved); note.hidden = true; } else { applyState(EJEMPLO); }
+  renderOutputs();
+
+  try {
+    if (window.claude && window.claude.use) {
+      window.claude.use('downloads').then(function (d) { app.dl = d || null; }, function () { app.dl = null; });
+    }
+  } catch (e) {}
+}
+init();
+</script>
+
+</html>
